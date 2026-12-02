@@ -23,7 +23,7 @@ func TestOneCharTokens(t *testing.T) {
 		NewToken(TokenSemicolon, ";"),
 		NewToken(TokenLt, "<"),
 		NewToken(TokenGt, ">"),
-		NewToken(TokenEOF, ""),
+		NewToken(TokenEOF, "EOF"),
 	}
 
 	testLexer(t, input, want)
@@ -53,6 +53,8 @@ func TestTwoCharTokens(t *testing.T) {
 		NewToken(TokenGt, ">"),
 		NewToken(TokenGtEq, ">="),
 		NewToken(TokenGt, ">"),
+
+		NewToken(TokenEOF, "EOF"),
 	}
 
 	testLexer(t, input, want)
@@ -70,6 +72,8 @@ func TestSimpelMathOperators(t *testing.T) {
 		NewToken(TokenRemainder, "%"),
 		NewToken(TokenLt, "<"),
 		NewToken(TokenGt, ">"),
+
+		NewToken(TokenEOF, "EOF"),
 	}
 
 	testLexer(t, input, want)
@@ -115,6 +119,8 @@ func TestIfElseFunctionTokens(t *testing.T) {
 		NewToken(TokenCloseBracket, "}"),
 
 		NewToken(TokenCloseBracket, "}"),
+
+		NewToken(TokenEOF, "EOF"),
 	}
 
 	testLexer(t, input, want)
@@ -139,6 +145,8 @@ func TestBoolTokens(t *testing.T) {
 		NewToken(TokenAssign, "="),
 		NewToken(TokenBool, "true"),
 		NewToken(TokenSemicolon, ";"),
+
+		NewToken(TokenEOF, "EOF"),
 	}
 
 	testLexer(t, input, want)
@@ -197,6 +205,8 @@ func TestCommon(t *testing.T) {
 		NewToken(TokenIdentifier, "ten"),
 		NewToken(TokenCloseParan, ")"),
 		NewToken(TokenSemicolon, ";"),
+
+		NewToken(TokenEOF, "EOF"),
 	}
 
 	testLexer(t, input, want)
