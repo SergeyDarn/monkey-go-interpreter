@@ -2,8 +2,8 @@
 package lexer
 
 import (
-	"errors"
 	"fmt"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -19,54 +19,34 @@ func NewLexer(input string) *Lexer {
 	}
 }
 
-func (l Lexer) charInfo(i int) (rune, int, error) {
+func (l Lexer) charInfo(i int) (rune, int) {
 	if l.isEOF() {
-		return 0, 0, errors.New("can't read current rune: EOF")
+		panic("can't read current char: EOF")
 	}
 
 	rune, size := utf8.DecodeRuneInString(l.input[i:])
-	return rune, size, nil
+	return rune, size
 }
 
-func (l Lexer) currentChar() (rune, error) {
-	char, _, err := l.charInfo(l.position)
-	return char, err
+func (l Lexer) currentChar() rune {
+	char, _ := l.charInfo(l.position)
+	return char
 }
 
-func (l Lexer) nextChar() (rune, error) {
-	_, size, err := l.charInfo(l.position)
-	if err != nil {
-		return 0, err
-	}
+func (l Lexer) nextChar() rune {
+	_, size := l.charInfo(l.position)
 
-	char, _, err := l.charInfo(l.position + size)
-	return char, err
+	char, _ := l.charInfo(l.position + size)
+	return char
 }
 
 func (l *Lexer) next() {
-	_, size, err := l.charInfo(l.position)
-	if err != nil {
-		panic("next couldn't get current rune info: " + err.Error())
-	}
-
+	_, size := l.charInfo(l.position)
 	l.position += size
 }
 
-func (l *Lexer) eatWhitespace() error {
-	for {
-		if l.isEOF() {
-			return nil
-		}
-
-		char, err := l.currentChar()
-		if err != nil {
-			return err
-		}
-
-		if !IsWhitespace(char) {
-			return nil
-		}
-
+func (l *Lexer) eatWhitespace() {
+	for !l.isEOF() && IsWhitespace(l.currentChar()) {
 		l.next()
 	}
 }
@@ -79,8 +59,8 @@ func (l Lexer) isLastChar() bool {
 	return l.position+1 == len(l.input)
 }
 
-func (l *Lexer) readChar(char rune) (TokenType, error) {
-	ttype, err := TokenTypeFromChar(char)
+func (l *Lexer) readChar() (TokenType, error) {
+	ttype, err := TokenTypeFromChar(l.currentChar())
 	if err != nil {
 		return 0, err
 	}
@@ -90,12 +70,7 @@ func (l *Lexer) readChar(char rune) (TokenType, error) {
 		return ttype, nil
 	}
 
-	nextChar, err := l.nextChar()
-	if err != nil {
-		return 0, err
-	}
-
-	ttypeForTwo, err := TokenTypeFromString(string(char)+string(nextChar), true)
+	ttypeForTwo, err := TokenTypeFromString(string(l.currentChar())+string(l.nextChar()), true)
 	if err == nil {
 		// Skipping 1 additional character because we found a 2 character match
 		l.next()
@@ -105,53 +80,33 @@ func (l *Lexer) readChar(char rune) (TokenType, error) {
 	return ttype, nil
 }
 
-func (l *Lexer) readStr(str string) (Token, error) {
-	fmt.Println("🪚 str:", str)
-	nextChar, err := l.nextChar()
-	if err != nil {
-		return NewToken(0, ""), err
-	}
+func (l *Lexer) readStr() Token {
+	var sb strings.Builder
 
-	if !IsWhitespace(nextChar) && !IsCharToken(nextChar) {
+	sb.WriteRune(l.currentChar())
+
+	for !IsWhitespace(l.nextChar()) && !IsCharToken(l.nextChar()) {
+		sb.WriteRune(l.nextChar())
 		l.next()
-		return l.readStr(str + string(nextChar))
 	}
 
-	ttype, _ := TokenTypeFromString(str, false)
-	return NewToken(ttype, str), nil
+	ttype, _ := TokenTypeFromString(sb.String(), false)
+	return NewToken(ttype, sb.String())
 }
 
 func (l *Lexer) ReadToken() Token {
-	err := l.eatWhitespace()
-	if err != nil {
-		panic("readToken couldn't eat whitespace: " + err.Error())
-	}
+	l.eatWhitespace()
 
 	if l.isEOF() {
-		return NewToken(TokenEOF, "")
+		return NewToken(TokenEOF, TokenEOF.String())
 	}
 
 	defer l.next()
 
-	char, err := l.currentChar()
-	if err != nil {
-		panic("readToken couldn't get current char: " + err.Error())
-	}
-
-	ttype, err := l.readChar(char)
-	isErrMatch := errors.Is(err, errMatch)
-	if err != nil && !isErrMatch {
-		panic(fmt.Sprintf("readToken couldn't readChar: %q err: %s", string(char), err.Error()))
-	}
-
-	if !isErrMatch {
+	ttype, err := l.readChar()
+	if err == nil {
 		return NewToken(ttype, ttype.String())
 	}
 
-	token, err := l.readStr(string(char))
-	if err != nil {
-		panic(fmt.Sprintf("readToken couldn't readStr: %q err: %s", string(char), err.Error()))
-	}
-
-	return token
+	return l.readStr()
 }
